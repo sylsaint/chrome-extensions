@@ -1,0 +1,69 @@
+<!doctype html><meta charset="utf-8">
+<title>content-type probe</title>
+<style>
+  body{margin:0;background:#fff;font:14px sans-serif}
+  #wrap{display:flex;gap:10px;padding:10px}
+  .cell{border:1px solid #ccc}
+  #gl{width:320px;height:240px;display:block}
+  #sv{width:320px;height:240px;display:block}
+  #cssbox{width:320px;height:240px;position:relative;overflow:hidden;background:#111}
+  #cssbox div{position:absolute;left:10px;top:10px;width:60px;height:60px;background:#e33;border-radius:8px}
+</style>
+<div id="wrap">
+  <div class="cell"><canvas id="gl" width="320" height="240"></canvas></div>
+  <div class="cell">
+    <svg id="sv" viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="240" fill="#123"/>
+      <circle cx="0" cy="120" r="40" fill="#4ad">
+        <animate id="anim" attributeName="cx" from="0" to="320" dur="4s" begin="0s" fill="freeze"/>
+      </circle>
+      <text x="10" y="30" fill="#fff" font-size="20">SVG SMIL</text>
+    </svg>
+  </div>
+  <div class="cell"><div id="cssbox"><div id="cssboxinner"></div></div></div>
+</div>
+<script>
+const cv = document.getElementById('gl');
+/* 故意不传 preserveDrawingBuffer：验证 toDataURL 是否拿到空图 */
+const gl = cv.getContext('webgl');
+if (!gl) document.title = 'NO-WEBGL';
+
+const vs = gl.createShader(gl.VERTEX_SHADER);
+gl.shaderSource(vs, 'attribute vec2 p;uniform float a;uniform vec2 off;void main(){float s=sin(a),c=cos(a);gl_Position=vec4(mat2(c,-s,s,c)*p+off,0.,1.);}');
+gl.compileShader(vs);
+const fs = gl.createShader(gl.FRAGMENT_SHADER);
+gl.shaderSource(fs, 'precision mediump float;void main(){gl_FragColor=vec4(0.9,0.6,0.1,1.);}');
+gl.compileShader(fs);
+const prog = gl.createProgram();
+gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog); gl.useProgram(prog);
+const buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0,0.7, -0.7,-0.6, 0.7,-0.6]), gl.STATIC_DRAW);
+const loc = gl.getAttribLocation(prog, 'p');
+gl.enableVertexAttribArray(loc);
+gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+const uni = gl.getUniformLocation(prog, 'a');
+const uniOff = gl.getUniformLocation(prog, 'off');   // 加平移，使不同 t 的画面统计可区分（否则自检看不出取到旧帧）
+
+const svgRoot = document.getElementById('sv');
+const box = document.getElementById('cssboxinner');
+
+function drawGL(t){
+  gl.viewport(0, 0, 320, 240);
+  gl.clearColor(0.05, 0.05, 0.12, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniform1f(uni, t * 1.6);
+  gl.uniform2f(uniOff, -0.5 + t * 0.5, 0.2 - t * 0.15);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+/* 三件套：时长 + seek */
+window.__dur = 4;
+window.__seek = t => {
+  drawGL(t);
+  svgRoot.setCurrentTime(t);                 // SMIL 可定位
+  box.style.transform = `translate(${t * 60}px, ${t * 30}px) rotate(${t * 120}deg)`;
+  box.textContent = '';                      // 不用 CSS 动画，直接由 t 驱动，保证可定位
+};
+window.__seek(0);
+</script>

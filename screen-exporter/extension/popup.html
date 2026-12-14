@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  /* 60-30-10：暖白纸感打底 60%，灰米色承托控件 30%，Skyline 青蓝→靛蓝压饱和后做 10% 点缀 */
+  :root {
+    --bg: #F7F6F2;
+    --bg-top: #FBFAF7;
+    --surface: #EDEBE4;
+    --line: #E0DDD4;
+    --text: #22211E;
+    --muted: #6B6862;
+    --grad-a: #454B86;      /* 靛，S49% */
+    --grad-b: #3E6E92;      /* 青蓝，S58% */
+    --thumb: #FFFFFF;       /* 选中项浮起色：始终比轨道亮 */
+    --thumb-shadow: 0 1px 2px rgba(34,33,30,.10), inset 0 0 0 1px #E6E3DA;
+    --accent: #454B86;
+    --danger: #A8443C;
+    --danger-2: #B06A3C;
+    --tint: #F3E7E4;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #191917;
+      --bg-top: #1D1D1A;
+      --surface: #232320;
+      --line: #33322D;
+      --text: #E9E7E1;
+      --muted: #9A968C;
+      --grad-a: #3B4276;
+      --grad-b: #37607F;
+      --thumb: #34342E;
+      --thumb-shadow: 0 1px 2px rgba(0,0,0,.35), inset 0 0 0 1px #3D3D37;
+      --accent: #8E9BD4;
+      --danger: #D9877C;
+      --danger-2: #C8926F;
+      --tint: #2B2320;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    width: 360px; margin: 0; color: var(--text);
+    background: linear-gradient(180deg, var(--bg-top), var(--bg) 120px);
+    font: 13px/1.55 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* 顶部 2px 渐变细线：整套配色里唯一的“亮色”，录制时转砖红 */
+  body::before {
+    content: ''; display: block; height: 2px;
+    background: linear-gradient(90deg, var(--grad-a), var(--grad-b));
+    opacity: .9;
+  }
+  body.rec::before { background: linear-gradient(90deg, var(--danger), var(--danger-2)); }
+
+  .head { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 15px 0; }
+  .head b { font-size: 12.5px; font-weight: 600; letter-spacing: .02em; }
+  .head i { font-style: normal; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* 分段控件：轨道用 30% 色，选中项浮起 */
+  .tabs { display: flex; gap: 3px; margin: 10px 12px 4px; padding: 3px;
+          background: var(--surface); border-radius: 9px; }
+  .tabs button {
+    flex: 1; padding: 6px 0; border: 0; border-radius: 7px; background: none;
+    color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 500;
+    cursor: pointer; transition: background .18s, color .18s, box-shadow .18s;
+  }
+  .tabs button:hover { color: var(--text); }
+  .tabs button.active {
+    background: var(--thumb); color: var(--text); font-weight: 600;
+    box-shadow: var(--thumb-shadow);
+  }
+
+  /* 录制状态条：跨 tab 常驻 */
+  .banner {
+    display: none; align-items: center; gap: 8px; margin: 8px 12px 2px;
+    padding: 7px 10px; border-radius: 9px; font-size: 12px; font-weight: 600;
+    color: var(--danger); background: var(--tint);
+    border: 1px solid color-mix(in srgb, var(--danger) 18%, transparent);
+  }
+  .banner.on { display: flex; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--danger);
+         flex: none; animation: pulse 1.5s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+  .banner .t { font-variant-numeric: tabular-nums; }
+  .banner .s { font-weight: 500; opacity: .85; font-variant-numeric: tabular-nums; }
+  .banner button {
+    margin-left: auto; flex: none; padding: 3px 9px; border-radius: 6px;
+    border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
+    background: none; color: inherit; font: inherit; font-size: 11px; font-weight: 600;
+    cursor: pointer; transition: background .15s;
+  }
+  .banner button:hover { background: color-mix(in srgb, var(--danger) 12%, transparent); }
+
+  section { padding: 6px 15px 16px; }
+  section[hidden] { display: none; }
+
+  label.row { display: flex; align-items: center; justify-content: space-between;
+              gap: 12px; padding: 6px 0; font-size: 12.5px; }
+  label.row > span { color: var(--muted); }
+  input[type=number], input[type=text], select {
+    width: 136px; padding: 5px 9px; font: inherit; font-size: 12.5px;
+    color: var(--text); background: var(--bg-top); border: 1px solid var(--line);
+    border-radius: 7px; outline: none;
+    transition: border-color .18s, box-shadow .18s, background .18s;
+  }
+  input[type=number]:hover, input[type=text]:hover, select:hover { border-color: var(--muted); }
+  input[type=number]:focus, input[type=text]:focus, select:focus {
+    border-color: var(--grad-a);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--grad-a) 16%, transparent);
+  }
+  input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--grad-a); }
+
+  button.go {
+    width: 100%; margin-top: 15px; padding: 9px; font: inherit; font-size: 13px;
+    font-weight: 600; letter-spacing: .01em; border: 0; border-radius: 10px;
+    color: #fff; cursor: pointer;
+    background-image: linear-gradient(135deg, var(--grad-a), var(--grad-b));
+    box-shadow: 0 1px 2px rgba(34,33,30,.12);
+    transition: filter .18s, transform .06s, box-shadow .18s;
+  }
+  button.go:hover:not(:disabled) { filter: brightness(1.08); box-shadow: 0 2px 6px rgba(34,33,30,.16); }
+  button.go:active:not(:disabled) { transform: translateY(1px); }
+  button.go.stop {
+    background-image: linear-gradient(135deg, var(--danger), var(--danger-2));
+  }
+  button.go:disabled {
+    background-image: none; background: var(--surface); color: var(--muted);
+    cursor: default; box-shadow: none;
+  }
+
+  button.alt {
+    width: 100%; margin-top: 8px; padding: 7px; font: inherit; font-size: 12px;
+    border-radius: 8px; border: 1px solid var(--line); background: var(--bg-top);
+    color: var(--text); cursor: pointer; transition: border-color .18s, background .18s;
+  }
+  button.alt:hover { border-color: var(--muted); background: var(--surface); }
+
+  .bar { height: 3px; margin-top: 12px; border-radius: 2px; background: var(--line); overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; border-radius: 2px;
+             background-image: linear-gradient(90deg, var(--grad-a), var(--grad-b));
+             transition: width .25s ease; }
+
+  .msg { margin-top: 8px; font-size: 12px; min-height: 1.5em; color: var(--muted); word-break: break-all; }
+  .bad { color: var(--danger); }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 10px; line-height: 1.6; }
+  .hint code { font-size: 10.5px; padding: 1px 4px; border-radius: 4px;
+               background: var(--surface); color: var(--text); }
+
+  details { margin-top: 13px; padding-top: 10px; border-top: 1px solid var(--line); }
+  summary { cursor: pointer; font-size: 11.5px; color: var(--muted);
+            list-style: none; user-select: none; transition: color .15s; }
+  summary:hover { color: var(--text); }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: '›'; display: inline-block; margin-right: 6px; transition: transform .18s; }
+  details[open] summary::before { transform: rotate(90deg); }
+</style>
+</head>
+<body>
+<div class="head"><b>Screen Exporter</b><i id="ver"></i></div>
+
+<div class="tabs">
+  <button data-tab="shot">截图</button>
+  <button data-tab="rec">录屏</button>
+  <button data-tab="exp">导出</button>
+</div>
+
+<!-- 录制中常驻状态：跨 tab 可见 -->
+<div class="banner" id="rec-banner">
+  <span class="dot"></span>
+  <span>录制中</span>
+  <span class="t" id="rec-banner-time">00:00</span>
+  <span class="s" id="rec-banner-size"></span>
+  <button id="rec-banner-stop">停止</button>
+</div>
+
+<!-- ───────── 截图 ───────── -->
+<section id="pane-shot" hidden>
+  <label class="row"><span>范围</span>
+    <select id="shot-scope">
+      <option value="viewport">可视区域</option>
+      <option value="full">整页（滚动拼接）</option>
+    </select>
+  </label>
+  <label class="row"><span>格式</span>
+    <select id="shot-format">
+      <option value="png">PNG（无损）</option>
+      <option value="jpeg">JPEG（小）</option>
+    </select>
+  </label>
+  <label class="row"><span>保存方式</span>
+    <select id="shot-save">
+      <option value="download">存到下载目录</option>
+      <option value="clipboard">复制到剪贴板</option>
+    </select>
+  </label>
+  <button class="go" id="shot-go">截图</button>
+  <div class="bar"><i></i></div>
+  <div id="shot-msg" class="msg"></div>
+  <details>
+    <summary>高级</summary>
+    <label class="row"><span>延迟（秒）</span>
+      <input id="shot-delay" type="number" min="0" max="10" step="0.5" value="0">
+    </label>
+    <label class="row" id="row-quality"><span>JPEG 质量</span>
+      <input id="shot-quality" type="number" min="10" max="100" step="5" value="92">
+    </label>
+  </details>
+  <div class="hint">整页拼接会逐屏截图再缝合：<code>captureVisibleTab</code> 限速 2 次/秒，页越长越慢；固定顶栏在拼接图里会重复出现。</div>
+</section>
+
+<!-- ───────── 录屏 ───────── -->
+<section id="pane-rec" hidden>
+  <label class="row"><span>帧率</span>
+    <select id="rec-fps">
+      <option value="30">30 fps</option>
+      <option value="60">60 fps</option>
+      <option value="24">24 fps</option>
+    </select>
+  </label>
+  <label class="row"><span>录制标签页声音</span>
+    <input id="rec-audio" type="checkbox" checked>
+  </label>
+  <button class="go" id="rec-go">开始录制</button>
+  <div id="rec-msg" class="msg"></div>
+  <details>
+    <summary>高级</summary>
+    <label class="row"><span>码率（Mbps）</span>
+      <input id="rec-bitrate" type="number" min="1" max="40" step="1" value="8">
+    </label>
+    <label class="row"><span>容器</span>
+      <select id="rec-format">
+        <option value="auto">自动（优先 MP4）</option>
+        <option value="mp4">MP4 / H.264</option>
+        <option value="webm">WebM / VP9</option>
+      </select>
+    </label>
+  </details>
+  <div class="hint">录制在后台进行，关掉弹窗也不会中断，进度见顶部红条；完成即落盘到下载目录。只录当前标签页画面。</div>
+</section>
+
+<!-- ───────── 导出动画 ───────── -->
+<section id="pane-exp" hidden>
+  <div id="exp-cap" class="hint" style="margin:0 0 8px">正在探测…</div>
+  <label class="row"><span>时长（秒）</span>
+    <input id="exp-secs" type="number" min="0.5" step="0.5" placeholder="自动">
+  </label>
+  <label class="row"><span>帧率</span>
+    <input id="exp-fps" type="number" min="1" max="60" step="1" value="30">
+  </label>
+  <button class="alt" id="exp-torec" hidden>改用「录屏」实时抓这段</button>
+  <button class="go" id="exp-go" disabled>导出</button>
+  <div class="bar"><i></i></div>
+  <div id="exp-msg" class="msg"></div>
+  <details>
+    <summary>高级</summary>
+    <label class="row"><span>最长边（px）</span>
+      <input id="exp-max" type="number" min="240" step="120" value="1920">
+    </label>
+    <label class="row"><span>直传本地桥</span>
+      <input id="exp-direct" type="checkbox">
+    </label>
+  </details>
+  <div class="hint">要求页面暴露 <code>window.__seek(t)</code> 与 <code>window.__dur</code>。勾选「直传本地桥」可绕开"下载前询问保存位置"的原生弹框。</div>
+</section>
+
+<script src="popup.js"></script>
+</body>
+</html>

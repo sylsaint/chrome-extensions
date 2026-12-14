@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Screen Exporter（截图 / 录屏 / 动画导出）",
+  "version": "2.3.1",
+  "description": "截图、操作录屏、把页面动画确定性导出为 MP4。支持本地桥（127.0.0.1:9345）协议调用。",
+  "permissions": [
+    "scripting",
+    "downloads",
+    "tabs",
+    "alarms",
+    "tabCapture",
+    "offscreen",
+    "storage",
+    "clipboardWrite"
+  ],
+  "host_permissions": [
+    "<all_urls>",
+    "http://127.0.0.1:9345/*"
+  ],
+  "background": {
+    "service_worker": "sw.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Screen Exporter"
+  }
+}
